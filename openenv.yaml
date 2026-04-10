@@ -1,0 +1,80 @@
+name: thermal-intelligence-grid
+version: "1.0.0"
+description: >
+  AI environment for optimizing data center cooling and workload placement.
+
+author: "Thermal Intelligence Grid Team"
+license: MIT
+
+tags:
+  - data-center
+  - reinforcement-learning
+  - optimization
+  - openenv
+
+models:
+  observation: ThermalObservation
+  action: ThermalAction
+  reward: ThermalReward
+
+endpoints:   # FIX: changed from 'api' → 'endpoints'
+  reset: /reset
+  step: /step
+  state: /state
+
+environment:
+  observation_space:
+    rack_temps:
+      type: array
+      items: float
+      shape: [10]
+
+    rack_power:
+      type: array
+      items: float
+      shape: [10]
+
+    fan_speed:
+      type: float
+
+    pending_workloads:
+      type: array
+      items: dict
+
+    step_count:
+      type: integer
+
+    cooling_failed:
+      type: boolean
+
+  action_space:
+    workload_id:
+      type: string
+      nullable: true
+
+    target_rack:
+      type: integer
+      nullable: true
+
+    fan_speed:
+      type: float
+      range: [0.1, 1.0]
+
+  reward:
+    type: float
+    range: [0.0, 1.0]
+    description: >
+      Normalized reward aligned with task graders (0.0 worst, 1.0 best).
+
+tasks:
+  - id: hotspot_prevention
+    difficulty: easy
+    max_steps: 100
+
+  - id: pue_optimization
+    difficulty: medium
+    max_steps: 100
+
+  - id: cascade_recovery
+    difficulty: hard
+    max_steps: 100

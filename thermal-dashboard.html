@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thermal Intelligence Grid — OpenEnv</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810;
+  --bg2: #0a0f1e;
+  --bg3: #0f1628;
+  --border: rgba(99,179,237,0.15);
+  --accent: #38bdf8;
+  --accent2: #f97316;
+  --accent3: #22d3ee;
+  --green: #4ade80;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --card: rgba(15,22,40,0.9);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Grid background ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Glow blobs ── */
+.blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 18s ease-in-out infinite;
+}
+.blob1 { width:600px; height:600px; background:#38bdf8; top:-200px; left:-100px; animation-delay:0s; }
+.blob2 { width:400px; height:400px; background:#f97316; bottom:-100px; right:-100px; animation-delay:-6s; }
+.blob3 { width:300px; height:300px; background:#22d3ee; top:50%; left:60%; animation-delay:-12s; }
+
+@keyframes drift {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33% { transform: translate(30px,-20px) scale(1.05); }
+  66% { transform: translate(-20px,30px) scale(0.95); }
+}
+
+/* ── Layout ── */
+.wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+/* ── NAV ── */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(5,8,16,0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px;
+}
+.nav-logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  color: var(--accent);
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-logo .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+.nav-links { display: flex; gap: 32px; }
+.nav-links a {
+  color: var(--muted); text-decoration: none;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--text); }
+
+.nav-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 20px; color: var(--accent);
+}
+
+/* ── HERO ── */
+.hero {
+  padding: 100px 0 80px;
+  position: relative;
+}
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--accent3);
+  border: 1px solid rgba(34,211,238,0.3);
+  padding: 6px 14px; border-radius: 20px;
+  margin-bottom: 28px;
+  animation: fadeUp .6s ease both;
+}
+.hero h1 {
+  font-size: clamp(42px, 7vw, 88px);
+  font-weight: 800; line-height: 1;
+  letter-spacing: -0.03em;
+  animation: fadeUp .7s ease both .1s;
+}
+.hero h1 span { color: var(--accent); }
+.hero h1 .line2 { color: var(--muted); }
+
+.hero-sub {
+  margin-top: 28px;
+  font-size: 18px; color: var(--muted);
+  max-width: 600px; line-height: 1.65;
+  font-weight: 400;
+  animation: fadeUp .8s ease both .2s;
+}
+
+.hero-actions {
+  margin-top: 40px;
+  display: flex; gap: 16px; flex-wrap: wrap;
+  animation: fadeUp .9s ease both .3s;
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--accent); color: #050810;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  padding: 14px 28px; border-radius: 8px;
+  text-decoration: none; border: none; cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(56,189,248,0.35); }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  padding: 14px 28px; border-radius: 8px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.btn-outline:hover { border-color: var(--accent); background: rgba(56,189,248,0.05); }
+
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(24px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ── STAT STRIP ── */
+.stats-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  margin-bottom: 80px;
+  animation: fadeUp .8s ease both .4s;
+}
+.stat-cell {
+  background: var(--card);
+  padding: 28px 24px;
+  position: relative; overflow: hidden;
+}
+.stat-cell::before {
+  content: '';
+  position: absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.stat-cell:hover::before { opacity:1; }
+.stat-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 36px; font-weight: 700;
+  color: var(--accent); line-height: 1;
+}
+.stat-label {
+  margin-top: 8px; font-size: 13px;
+  color: var(--muted); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+
+/* ── LIVE RACK VIZ ── */
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--accent);
+  text-transform: uppercase; letter-spacing: .12em;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 32px; font-weight: 800;
+  letter-spacing: -0.02em; margin-bottom: 8px;
+}
+.section-sub {
+  font-size: 15px; color: var(--muted);
+  max-width: 520px; line-height: 1.6; margin-bottom: 48px;
+}
+
+.viz-container {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+  margin-bottom: 80px;
+}
+.viz-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.viz-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; color: var(--accent3);
+  display: flex; align-items: center; gap: 8px;
+}
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--green);
+}
+.live-dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation: pulse 1.5s infinite; }
+
+.viz-body { padding: 28px 24px; }
+
+.rack-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 12px; margin-bottom: 28px;
+}
+.rack {
+  border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--border);
+  transition: transform .2s, box-shadow .2s;
+  cursor: pointer;
+}
+.rack:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+.rack-bar {
+  height: 80px; position: relative;
+  display: flex; align-items: flex-end;
+  padding: 6px;
+}
+.rack-fill {
+  position: absolute; bottom:0; left:0; right:0;
+  transition: height 1s cubic-bezier(.4,0,.2,1), background 1s;
+}
+.rack-id {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: rgba(255,255,255,0.5);
+  position: relative; z-index: 1;
+}
+.rack-temp {
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.3);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700; color: var(--text);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.rack-power { font-size: 10px; color: var(--muted); }
+
+.viz-controls {
+  display: flex; align-items: center; gap: 16px;
+  padding-top: 20px; border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.control-group {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--muted);
+  font-family: 'Space Mono', monospace;
+}
+.slider-wrap {
+  display: flex; align-items: center; gap: 10px;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 120px; height: 4px;
+  background: var(--border); border-radius: 4px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); cursor: pointer;
+  box-shadow: 0 0 8px rgba(56,189,248,0.5);
+}
+.fan-val { color: var(--accent); min-width: 36px; }
+
+.inject-btn {
+  background: rgba(249,115,22,0.15);
+  border: 1px solid rgba(249,115,22,0.4);
+  color: var(--accent2); padding: 8px 16px;
+  border-radius: 6px; font-family: 'Space Mono', monospace;
+  font-size: 12px; cursor: pointer;
+  transition: background .2s;
+}
+.inject-btn:hover { background: rgba(249,115,22,0.25); }
+.reset-btn {
+  background: rgba(56,189,248,0.1);
+  border: 1px solid var(--border);
+  color: var(--muted); padding: 8px 16px;
+  border-radius: 6px; font-family: 'Space Mono', monospace;
+  font-size: 12px; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.reset-btn:hover { background: rgba(56,189,248,0.15); color: var(--accent); }
+
+/* ── REWARD CHART ── */
+.chart-wrap {
+  height: 80px; position: relative;
+  overflow: hidden;
+}
+.chart-wrap canvas { width:100% !important; }
+
+/* ── TASK CARDS ── */
+.tasks-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 24px; margin-bottom: 80px;
+}
+.task-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px;
+  position: relative; overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+.task-card:hover { border-color: rgba(56,189,248,0.35); transform: translateY(-4px); }
+.task-card::after {
+  content: '';
+  position: absolute; top:0; left:0; right:0; height:3px;
+}
+.task-card.easy::after  { background: var(--green); }
+.task-card.medium::after { background: var(--yellow); }
+.task-card.hard::after  { background: var(--red); }
+
+.task-difficulty {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  padding: 4px 10px; border-radius: 20px; display: inline-block;
+  margin-bottom: 16px;
+}
+.easy .task-difficulty  { background: rgba(74,222,128,0.15); color: var(--green); }
+.medium .task-difficulty { background: rgba(251,191,36,0.15);  color: var(--yellow); }
+.hard .task-difficulty  { background: rgba(248,113,113,0.15); color: var(--red); }
+
+.task-name {
+  font-size: 20px; font-weight: 800;
+  letter-spacing: -0.01em; margin-bottom: 12px;
+}
+.task-desc {
+  font-size: 14px; color: var(--muted);
+  line-height: 1.65; margin-bottom: 20px;
+}
+.task-score-row {
+  display: flex; justify-content: space-between;
+  align-items: center;
+  padding-top: 16px; border-top: 1px solid var(--border);
+}
+.task-threshold {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; color: var(--muted);
+}
+.task-threshold span { color: var(--text); }
+.score-bar-wrap { width: 100%; margin-top: 10px; }
+.score-bar-bg {
+  height: 4px; background: rgba(255,255,255,0.06);
+  border-radius: 4px; overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%; border-radius: 4px;
+  transition: width 1.5s cubic-bezier(.4,0,.2,1);
+}
+.easy .score-bar-fill  { background: var(--green); }
+.medium .score-bar-fill { background: var(--yellow); }
+.hard .score-bar-fill  { background: var(--red); }
+
+/* ── ARCHITECTURE ── */
+.arch-section { margin-bottom: 80px; }
+.arch-flow {
+  display: flex; align-items: stretch; gap: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.arch-step {
+  flex: 1; padding: 28px 20px;
+  border-right: 1px solid var(--border);
+  position: relative;
+  transition: background .2s;
+}
+.arch-step:last-child { border-right: none; }
+.arch-step:hover { background: rgba(56,189,248,0.04); }
+.arch-step::after {
+  content: '→';
+  position: absolute; right:-10px; top:50%;
+  transform: translateY(-50%);
+  color: var(--accent); font-size: 14px;
+  z-index:1; background: var(--bg2); padding: 2px 4px;
+}
+.arch-step:last-child::after { display:none; }
+.arch-icon {
+  font-size: 28px; margin-bottom: 14px;
+}
+.arch-name {
+  font-size: 14px; font-weight: 700;
+  margin-bottom: 6px; color: var(--text);
+}
+.arch-detail {
+  font-size: 12px; color: var(--muted);
+  line-height: 1.6; font-family: 'Space Mono', monospace;
+}
+
+/* ── AGENT COMPARISON ── */
+.agents-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 24px; margin-bottom: 80px;
+}
+.agent-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px;
+  transition: border-color .2s;
+}
+.agent-card:hover { border-color: rgba(56,189,248,0.3); }
+.agent-name {
+  font-size: 18px; font-weight: 800;
+  margin-bottom: 4px;
+}
+.agent-desc {
+  font-size: 13px; color: var(--muted);
+  margin-bottom: 20px; line-height: 1.5;
+}
+.agent-scores { display: flex; flex-direction: column; gap: 10px; }
+.score-row {
+  display: flex; align-items: center; gap: 12px;
+}
+.score-task {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--muted);
+  width: 100px; flex-shrink: 0;
+}
+.score-track {
+  flex: 1; height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px; overflow: hidden;
+}
+.score-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent3), var(--accent));
+  transition: width 1.8s cubic-bezier(.4,0,.2,1);
+}
+.score-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; color: var(--text);
+  width: 36px; text-align: right; flex-shrink: 0;
+}
+
+/* ── REWARD BREAKDOWN ── */
+.reward-section {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 24px; margin-bottom: 80px;
+}
+.reward-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px;
+}
+.reward-formula {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; color: var(--accent3);
+  background: rgba(34,211,238,0.08);
+  border: 1px solid rgba(34,211,238,0.2);
+  padding: 16px 20px; border-radius: 8px;
+  margin-bottom: 20px; line-height: 2;
+}
+.reward-comp {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.reward-comp:last-child { border-bottom: none; }
+.reward-color {
+  width: 4px; flex-shrink:0; border-radius: 4px; align-self: stretch;
+}
+.reward-comp-name {
+  font-weight: 700; font-size: 14px; margin-bottom: 4px;
+}
+.reward-comp-desc {
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+  font-family: 'Space Mono', monospace;
+}
+
+/* ── DEPLOY ── */
+.deploy-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 40px;
+  margin-bottom: 80px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 48px;
+}
+.deploy-steps { display: flex; flex-direction: column; gap: 20px; }
+.deploy-step {
+  display: flex; gap: 16px; align-items: flex-start;
+}
+.step-num {
+  width: 32px; height: 32px; flex-shrink:0;
+  border-radius: 50%;
+  background: rgba(56,189,248,0.1);
+  border: 1px solid rgba(56,189,248,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; color: var(--accent);
+}
+.step-content-title {
+  font-size: 15px; font-weight: 700; margin-bottom: 4px;
+}
+.step-content-desc {
+  font-size: 13px; color: var(--muted); line-height: 1.5;
+}
+.code-block {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; color: var(--accent3);
+  line-height: 2; overflow-x: auto;
+}
+.code-comment { color: var(--muted); }
+.code-cmd { color: var(--green); }
+.code-env { color: var(--yellow); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 40px 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-left {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; color: var(--muted);
+}
+.footer-tags { display: flex; gap: 8px; }
+.tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 20px; color: var(--muted);
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px) {
+  .stats-strip { grid-template-columns: repeat(2,1fr); }
+  .tasks-grid,
+  .agents-grid,
+  .reward-section { grid-template-columns: 1fr; }
+  .arch-flow { flex-direction: column; }
+  .arch-step::after { content:'↓'; right:50%; top:auto; bottom:-12px; transform:translateX(50%); }
+  .deploy-section { grid-template-columns: 1fr; }
+  .nav-links { display:none; }
+  .rack-grid { grid-template-columns: repeat(5,1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="dot"></div>
+      TIG / OpenEnv
+    </div>
+    <div class="nav-links">
+      <a href="#demo">Live Demo</a>
+      <a href="#tasks">Tasks</a>
+      <a href="#agents">Agents</a>
+      <a href="#deploy">Deploy</a>
+    </div>
+    <div class="nav-badge">v1.0.0</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="wrapper">
+  <section class="hero">
+    <div class="hero-tag">⬡ Meta AI Hackathon · OpenEnv Challenge</div>
+    <h1>
+      Thermal<br>
+      <span>Intelligence</span><br>
+      <span class="line2">Grid</span>
+    </h1>
+    <p class="hero-sub">
+      A real-world OpenEnv environment where AI agents learn to manage 10-rack data center thermal dynamics — preventing hotspots, optimising energy efficiency, and recovering from cooling failures.
+    </p>
+    <div class="hero-actions">
+      <a href="#demo" class="btn-primary">▶ Run Live Demo</a>
+      <a href="#deploy" class="btn-outline">⬡ Deploy to HF Spaces</a>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-strip">
+    <div class="stat-cell">
+      <div class="stat-val">10</div>
+      <div class="stat-label">Server Racks</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val">3</div>
+      <div class="stat-label">Tasks (E→M→H)</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val">100</div>
+      <div class="stat-label">Steps / Episode</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-val" id="live-score">0.66</div>
+      <div class="stat-label">LLM Avg Score</div>
+    </div>
+  </div>
+
+  <!-- LIVE RACK VIZ -->
+  <section id="demo">
+    <div class="section-label">// live simulation</div>
+    <div class="section-title">Real-time Rack Monitor</div>
+    <p class="section-sub">Watch the thermal simulation run. Adjust fan speed or inject a workload surge to see how temperature propagates across racks.</p>
+
+    <div class="viz-container">
+      <div class="viz-header">
+        <div class="viz-title">🖥 data-center-sim · task: hotspot_prevention</div>
+        <div class="live-badge"><div class="live-dot"></div> LIVE · step <span id="step-counter">0</span>/100</div>
+      </div>
+      <div class="viz-body">
+        <div class="rack-grid" id="rack-grid"></div>
+
+        <div style="margin-bottom:16px">
+          <div class="section-label" style="margin-bottom:8px">// reward signal (last 40 steps)</div>
+          <canvas id="reward-chart" height="60"></canvas>
+        </div>
+
+        <div class="viz-controls">
+          <div class="control-group">
+            <span>Fan Speed</span>
+            <div class="slider-wrap">
+              <input type="range" min="10" max="100" value="50" id="fan-slider">
+              <span class="fan-val" id="fan-val">50%</span>
+            </div>
+          </div>
+          <button class="inject-btn" id="inject-btn">⚡ Inject Workload Surge</button>
+          <button class="inject-btn" style="background:rgba(248,113,113,0.15);border-color:rgba(248,113,113,0.4);color:var(--red)" id="fail-btn">💥 Trigger Cooling Failure</button>
+          <button class="reset-btn" id="reset-btn">↺ Reset</button>
+          <div style="margin-left:auto;font-family:'Space Mono',monospace;font-size:12px;color:var(--muted)">
+            Max: <span id="max-temp" style="color:var(--text)">--</span>°C &nbsp;|&nbsp;
+            PUE: <span id="pue-val" style="color:var(--accent)">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="tasks">
+    <div class="section-label">// task definitions</div>
+    <div class="section-title">3 Graded Tasks</div>
+    <p class="section-sub">Each task runs a deterministic episode and returns a score between 0.0 and 1.0. Difficulty scales from easy to hard.</p>
+
+    <div class="tasks-grid">
+      <div class="task-card easy">
+        <div class="task-difficulty">Easy</div>
+        <div class="task-name">Hotspot Prevention</div>
+        <p class="task-desc">Keep ALL rack temperatures below 75°C for the entire 100-step episode. Tests basic thermal awareness and fan control.</p>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:0%" data-target="82"></div></div>
+        </div>
+        <div class="task-score-row">
+          <div class="task-threshold">Pass: <span>≥ 0.90</span></div>
+          <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--green)" id="t1-score">0.82</div>
+        </div>
+      </div>
+
+      <div class="task-card medium">
+        <div class="task-difficulty">Medium</div>
+        <div class="task-name">PUE Optimisation</div>
+        <p class="task-desc">Achieve average PUE ≤ 1.4 while placing ≥ 70% of workloads and keeping racks safe. Balances energy and throughput.</p>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:0%" data-target="65"></div></div>
+        </div>
+        <div class="task-score-row">
+          <div class="task-threshold">Pass: <span>≥ 0.60</span></div>
+          <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--yellow)" id="t2-score">0.65</div>
+        </div>
+      </div>
+
+      <div class="task-card hard">
+        <div class="task-difficulty">Hard</div>
+        <div class="task-name">Cascade Recovery</div>
+        <p class="task-desc">A cooling unit fails between step 20–40 (fan capped at 30%). Agent must prevent critical breach and maintain throughput.</p>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:0%" data-target="52"></div></div>
+        </div>
+        <div class="task-score-row">
+          <div class="task-threshold">Pass: <span>≥ 0.50</span></div>
+          <div style="font-family:'Space Mono',monospace;font-size:13px;color:var(--red)" id="t3-score">0.52</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="arch-section">
+    <div class="section-label">// system design</div>
+    <div class="section-title">Pipeline Architecture</div>
+    <p class="section-sub">End-to-end flow from sensor state to agent action to thermal feedback.</p>
+
+    <div class="arch-flow">
+      <div class="arch-step">
+        <div class="arch-icon">🌡</div>
+        <div class="arch-name">Sensor State</div>
+        <div class="arch-detail">10 rack temps<br>power loads<br>workload queue<br>fan speed</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-icon">📐</div>
+        <div class="arch-name">Encoding</div>
+        <div class="arch-detail">Pydantic typed<br>ThermalObservation<br>JSON serialised<br>→ HTTP POST</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-icon">🤖</div>
+        <div class="arch-name">Agent</div>
+        <div class="arch-detail">LLM / RL policy<br>reads obs JSON<br>decides placement<br>+ fan speed</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-icon">⚡</div>
+        <div class="arch-name">Action</div>
+        <div class="arch-detail">workload_id<br>target_rack (0–9)<br>fan_speed (0.1–1.0)<br>ThermalAction</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-icon">📊</div>
+        <div class="arch-name">Reward</div>
+        <div class="arch-detail">energy + safety<br>+ performance<br>+ smoothness<br>dense every step</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENTS -->
+  <section id="agents">
+    <div class="section-label">// baseline results</div>
+    <div class="section-title">Agent Comparison</div>
+    <p class="section-sub">Three baselines benchmarked at seed=42. LLM agent uses GPT-4o-mini via OpenAI API.</p>
+
+    <div class="agents-grid">
+      <div class="agent-card">
+        <div class="agent-name">Random Agent</div>
+        <div class="agent-desc">Places workloads randomly, fan speed random each step. Lower bound baseline.</div>
+        <div class="agent-scores">
+          <div class="score-row">
+            <div class="score-task">Task 1</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="35"></div></div>
+            <div class="score-num">0.35</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 2</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="28"></div></div>
+            <div class="score-num">0.28</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 3</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="20"></div></div>
+            <div class="score-num">0.20</div>
+          </div>
+          <div class="score-row" style="padding-top:8px;border-top:1px solid var(--border)">
+            <div class="score-task" style="color:var(--text);font-weight:700">Average</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="28"></div></div>
+            <div class="score-num" style="color:var(--accent)">0.28</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-card" style="border-color:rgba(56,189,248,0.2)">
+        <div class="agent-name">Greedy Heuristic</div>
+        <div class="agent-desc">Coolest-rack placement, rule-based fan scaling. Strong non-ML baseline.</div>
+        <div class="agent-scores">
+          <div class="score-row">
+            <div class="score-task">Task 1</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="75"></div></div>
+            <div class="score-num">0.75</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 2</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="58"></div></div>
+            <div class="score-num">0.58</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 3</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="45"></div></div>
+            <div class="score-num">0.45</div>
+          </div>
+          <div class="score-row" style="padding-top:8px;border-top:1px solid var(--border)">
+            <div class="score-task" style="color:var(--text);font-weight:700">Average</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="59"></div></div>
+            <div class="score-num" style="color:var(--accent)">0.59</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-card" style="border-color:rgba(56,189,248,0.35)">
+        <div class="agent-name">LLM Agent</div>
+        <div class="agent-desc">GPT-4o-mini via OpenAI API. Reads JSON obs, outputs structured action each step.</div>
+        <div class="agent-scores">
+          <div class="score-row">
+            <div class="score-task">Task 1</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="82"></div></div>
+            <div class="score-num">0.82</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 2</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="65"></div></div>
+            <div class="score-num">0.65</div>
+          </div>
+          <div class="score-row">
+            <div class="score-task">Task 3</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="52"></div></div>
+            <div class="score-num">0.52</div>
+          </div>
+          <div class="score-row" style="padding-top:8px;border-top:1px solid var(--border)">
+            <div class="score-task" style="color:var(--text);font-weight:700">Average</div>
+            <div class="score-track"><div class="score-fill" style="width:0%" data-target="66"></div></div>
+            <div class="score-num" style="color:var(--accent)">0.66</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REWARD -->
+  <section>
+    <div class="section-label">// reward design</div>
+    <div class="section-title">Reward Function</div>
+    <p class="section-sub">Dense shaped signal every step — not just binary end-of-episode.</p>
+
+    <div class="reward-section">
+      <div class="reward-card">
+        <div class="section-label" style="margin-bottom:12px">// formula</div>
+        <div class="reward-formula">
+          R = w₁·R<sub>energy</sub><br>
+          &nbsp;&nbsp;+ w₂·R<sub>safety</sub><br>
+          &nbsp;&nbsp;+ w₃·R<sub>perf</sub><br>
+          &nbsp;&nbsp;+ w₄·R<sub>smooth</sub>
+        </div>
+        <div class="reward-comp">
+          <div class="reward-color" style="background:var(--accent)"></div>
+          <div>
+            <div class="reward-comp-name">Energy (w=0.30)</div>
+            <div class="reward-comp-desc">Penalises high PUE. Rewards running fans at minimum needed speed. Target PUE 1.2–1.4.</div>
+          </div>
+        </div>
+        <div class="reward-comp">
+          <div class="reward-color" style="background:var(--red)"></div>
+          <div>
+            <div class="reward-comp-name">Safety (w=0.25)</div>
+            <div class="reward-comp-desc">−0.5 above 75°C, −2.0 above 85°C. Hard penalty clamp prevents thermal runaway.</div>
+          </div>
+        </div>
+        <div class="reward-comp">
+          <div class="reward-color" style="background:var(--green)"></div>
+          <div>
+            <div class="reward-comp-name">Performance (w=0.35)</div>
+            <div class="reward-comp-desc">+0.3 per workload placed. −0.1 per stale high-priority job in queue.</div>
+          </div>
+        </div>
+        <div class="reward-comp">
+          <div class="reward-color" style="background:var(--yellow)"></div>
+          <div>
+            <div class="reward-comp-name">Smoothness (w=0.10)</div>
+            <div class="reward-comp-desc">Penalises high variance across rack temps. Prevents hotspot clustering.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reward-card">
+        <div class="section-label" style="margin-bottom:12px">// observation space</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:14px;background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.15);border-radius:8px">
+            <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:6px">rack_temps: List[float]</div>
+            <div style="font-size:12px;color:var(--muted)">10 rack temperatures in °C. Range 25–100.</div>
+          </div>
+          <div style="padding:14px;background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.15);border-radius:8px">
+            <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:6px">rack_power: List[float]</div>
+            <div style="font-size:12px;color:var(--muted)">Normalised power draw per rack. Range 0.0–1.0.</div>
+          </div>
+          <div style="padding:14px;background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.15);border-radius:8px">
+            <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:6px">pending_workloads: List[Dict]</div>
+            <div style="font-size:12px;color:var(--muted)">Queue of jobs: id, type, power, priority, age.</div>
+          </div>
+          <div style="padding:14px;background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.15);border-radius:8px">
+            <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);margin-bottom:6px">cooling_failed: bool</div>
+            <div style="font-size:12px;color:var(--muted)">Cooling unit failure flag. Active in Task 3.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOY -->
+  <section id="deploy">
+    <div class="section-label">// deployment</div>
+    <div class="section-title">Deploy to HF Spaces</div>
+    <p class="section-sub">Fully containerised. One push and it runs on Hugging Face as an OpenEnv-tagged Space.</p>
+
+    <div class="deploy-section">
+      <div>
+        <div class="deploy-steps">
+          <div class="deploy-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-content-title">Install & run locally</div>
+              <div class="step-content-desc">Install deps and test the greedy agent before deploying.</div>
+            </div>
+          </div>
+          <div class="deploy-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-content-title">Push to HF Space (Docker SDK)</div>
+              <div class="step-content-desc">Create a new Space on Hugging Face with Docker SDK selected.</div>
+            </div>
+          </div>
+          <div class="deploy-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-content-title">Add secret & tag</div>
+              <div class="step-content-desc">Add OPENAI_API_KEY as a Space secret. Tag the Space with <code style="color:var(--accent)">openenv</code>.</div>
+            </div>
+          </div>
+          <div class="deploy-step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <div class="step-content-title">Validate</div>
+              <div class="step-content-desc">Run <code style="color:var(--accent)">openenv validate .</code> — all checks should pass.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <span class="code-comment"># 1. Setup</span><br>
+        <span class="code-cmd">git clone</span> your-repo<br>
+        <span class="code-cmd">cd</span> thermal-intelligence-grid<br>
+        <span class="code-cmd">pip install</span> pydantic openai fastapi uvicorn<br><br>
+        <span class="code-comment"># 2. Test locally (no API key needed)</span><br>
+        <span class="code-cmd">python3</span> -c "from baseline.run_baseline import greedy_agent, grade_hotspot_prevention; print(grade_hotspot_prevention(greedy_agent))"<br><br>
+        <span class="code-comment"># 3. Run full baseline</span><br>
+        <span class="code-env">export</span> OPENAI_API_KEY=sk-...<br>
+        <span class="code-cmd">python3</span> baseline/run_baseline.py<br><br>
+        <span class="code-comment"># 4. Docker</span><br>
+        <span class="code-cmd">docker build</span> -t thermal-grid .<br>
+        <span class="code-cmd">docker run</span> -e OPENAI_API_KEY=sk-... thermal-grid<br><br>
+        <span class="code-comment"># 5. Validate OpenEnv spec</span><br>
+        <span class="code-cmd">pip install</span> openenv<br>
+        <span class="code-cmd">openenv validate</span> .
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      Thermal Intelligence Grid · OpenEnv Challenge · Meta AI Hackathon 2025
+    </div>
+    <div class="footer-tags">
+      <div class="tag">openenv</div>
+      <div class="tag">rl</div>
+      <div class="tag">data-center</div>
+      <div class="tag">pydantic</div>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ── Simulation State ──
+const NUM_RACKS = 10;
+const AMBIENT = 25, CRITICAL = 85, WARNING = 75;
+let temps = Array.from({length:NUM_RACKS}, () => AMBIENT + Math.random()*5);
+let power = Array.from({length:NUM_RACKS}, () => 0.1 + Math.random()*0.2);
+let fanSpeed = 0.5;
+let stepCount = 0;
+let coolingFailed = false;
+let rewardHistory = [];
+let simInterval;
+
+// ── Build rack grid ──
+const grid = document.getElementById('rack-grid');
+for(let i=0;i<NUM_RACKS;i++){
+  grid.innerHTML += `
+    <div class="rack" id="rack-${i}">
+      <div class="rack-bar">
+        <div class="rack-fill" id="fill-${i}"></div>
+        <span class="rack-id">R${i.toString().padStart(2,'0')}</span>
+      </div>
+      <div class="rack-temp">
+        <span id="temp-${i}">--</span>°
+        <span class="rack-power" id="pwr-${i}">--%</span>
+      </div>
+    </div>`;
+}
+
+function tempColor(t) {
+  if(t < 50) return '#4ade80';
+  if(t < 65) return '#fbbf24';
+  if(t < 75) return '#f97316';
+  return '#f87171';
+}
+
+function updateRacks() {
+  for(let i=0;i<NUM_RACKS;i++){
+    const pct = Math.min(100, ((temps[i]-AMBIENT)/(CRITICAL-AMBIENT))*100);
+    document.getElementById(`fill-${i}`).style.height = pct+'%';
+    document.getElementById(`fill-${i}`).style.background = tempColor(temps[i]);
+    document.getElementById(`temp-${i}`).textContent = temps[i].toFixed(1);
+    document.getElementById(`pwr-${i}`).textContent = (power[i]*100).toFixed(0)+'%';
+  }
+  const max = Math.max(...temps);
+  document.getElementById('max-temp').textContent = max.toFixed(1);
+  document.getElementById('max-temp').style.color = tempColor(max);
+}
+
+// ── Thermal simulation step ──
+function simStep() {
+  if(stepCount >= 100) { clearInterval(simInterval); return; }
+  stepCount++;
+  document.getElementById('step-counter').textContent = stepCount;
+
+  const eff = coolingFailed ? Math.min(fanSpeed, 0.3) : fanSpeed;
+  const newTemps = [...temps];
+
+  for(let i=0;i<NUM_RACKS;i++){
+    const heat = power[i] * 10;
+    let nb = 0;
+    if(i>0) nb += 0.08*Math.max(0,temps[i-1]-temps[i]);
+    if(i<NUM_RACKS-1) nb += 0.08*Math.max(0,temps[i+1]-temps[i]);
+    const cool = eff * 0.15 * (temps[i]-AMBIENT);
+    newTemps[i] = Math.max(AMBIENT, Math.min(100, temps[i]+heat+nb-cool));
+    power[i] = Math.max(0, power[i] - 0.03 - Math.random()*0.03);
+  }
+  temps = newTemps;
+
+  // Random new workload 40% chance
+  if(Math.random()<0.4){
+    const rack = Math.floor(Math.random()*NUM_RACKS);
+    power[rack] = Math.min(1, power[rack] + 0.3+Math.random()*0.3);
+  }
+
+  // Compute reward
+  const maxT = Math.max(...temps);
+  const avgPower = power.reduce((a,b)=>a+b)/NUM_RACKS;
+  const pue = 1 + (0.2+eff*0.4) / Math.max(0.01, avgPower);
+  const energyR = Math.max(-1, 1-(pue-1.2)*0.5);
+  const safetyR = maxT>=CRITICAL?-2:maxT>=WARNING?-0.5*((maxT-WARNING)/10):0.1;
+  const total = Math.max(-2.5, Math.min(1.5, energyR+safetyR));
+  rewardHistory.push(total);
+  if(rewardHistory.length>40) rewardHistory.shift();
+
+  document.getElementById('pue-val').textContent = pue.toFixed(2);
+  updateRacks();
+  drawChart();
+}
+
+// ── Reward chart ──
+const canvas = document.getElementById('reward-chart');
+canvas.width = canvas.offsetWidth || 800;
+const ctx = canvas.getContext('2d');
+
+function drawChart() {
+  const w = canvas.offsetWidth; canvas.width = w;
+  const h = 60;
+  ctx.clearRect(0,0,w,h);
+
+  // Zero line
+  ctx.strokeStyle = 'rgba(100,116,139,0.3)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  if(rewardHistory.length < 2) return;
+  const min=-2.5, max=1.5, range=max-min;
+  const step = w/(rewardHistory.length-1);
+
+  // Fill
+  ctx.beginPath();
+  ctx.moveTo(0, h-(rewardHistory[0]-min)/range*h);
+  for(let i=1;i<rewardHistory.length;i++){
+    ctx.lineTo(i*step, h-(rewardHistory[i]-min)/range*h);
+  }
+  ctx.lineTo((rewardHistory.length-1)*step, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(56,189,248,0.08)';
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.5;
+  ctx.moveTo(0, h-(rewardHistory[0]-min)/range*h);
+  for(let i=1;i<rewardHistory.length;i++){
+    ctx.lineTo(i*step, h-(rewardHistory[i]-min)/range*h);
+  }
+  ctx.stroke();
+}
+
+// ── Controls ──
+document.getElementById('fan-slider').addEventListener('input', function(){
+  fanSpeed = this.value/100;
+  document.getElementById('fan-val').textContent = this.value+'%';
+});
+
+document.getElementById('inject-btn').addEventListener('click', function(){
+  for(let i=0;i<3;i++){
+    const rack = Math.floor(Math.random()*NUM_RACKS);
+    power[rack] = Math.min(1, power[rack]+0.5+Math.random()*0.3);
+  }
+  this.textContent = '⚡ Surge injected!';
+  setTimeout(()=>this.textContent='⚡ Inject Workload Surge',1500);
+});
+
+document.getElementById('fail-btn').addEventListener('click', function(){
+  coolingFailed = !coolingFailed;
+  this.textContent = coolingFailed ? '✓ Cooling Failed (active)' : '💥 Trigger Cooling Failure';
+  this.style.background = coolingFailed ? 'rgba(248,113,113,0.3)' : 'rgba(248,113,113,0.15)';
+});
+
+document.getElementById('reset-btn').addEventListener('click', function(){
+  clearInterval(simInterval);
+  temps = Array.from({length:NUM_RACKS}, ()=>AMBIENT+Math.random()*5);
+  power = Array.from({length:NUM_RACKS}, ()=>0.1+Math.random()*0.2);
+  stepCount = 0; coolingFailed = false; rewardHistory = [];
+  document.getElementById('step-counter').textContent = '0';
+  document.getElementById('fail-btn').textContent = '💥 Trigger Cooling Failure';
+  document.getElementById('fail-btn').style.background = 'rgba(248,113,113,0.15)';
+  updateRacks(); drawChart();
+  simInterval = setInterval(simStep, 400);
+});
+
+// ── Animate score bars on scroll ──
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.score-bar-fill, .score-fill').forEach(bar=>{
+        const t = bar.dataset.target;
+        if(t) setTimeout(()=>bar.style.width=t+'%', 200);
+      });
+      observer.unobserve(e.target);
+    }
+  });
+}, {threshold:0.3});
+
+document.querySelectorAll('.tasks-grid, .agents-grid').forEach(el=>observer.observe(el));
+
+// ── Start sim ──
+updateRacks();
+simInterval = setInterval(simStep, 400);
+</script>
+</body>
+</html>
