@@ -1,7 +1,7 @@
 import os
 from openai import OpenAI
 
-from env.thermal_env import ThermalAction
+from thermal_env import ThermalAction
 from tasks.graders import (
     grade_hotspot_prevention,
     grade_pue_optimization,
