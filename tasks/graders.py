@@ -1,4 +1,3 @@
-"""
 Task Graders for Thermal Intelligence Grid
 Each grader runs a full episode and returns a score in [0.0, 1.0].
 All graders are deterministic given the same seed.
@@ -36,6 +35,8 @@ def _pick_action(obs, fan_speed: float) -> ThermalAction:
         target_rack=target_rack,
         fan_speed=fan_speed
     )
+def clamp_score(score: float) -> float:
+    return min(0.9999, max(0.0001, score))
 
 # ─────────────────────────────────────────────────────────────
 # TASK 1 — Hotspot Prevention (Easy)
@@ -72,7 +73,8 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
         if info["max_temp"] < WARNING_TEMP:
             steps_safe += 1
 
-    score = steps_safe / max(1, steps_total)
+    raw_score = steps_safe / max(1, steps_total)
+    score = clamp_score(raw_score)
 
     return {
         "score": round(score, 4),
@@ -137,7 +139,8 @@ def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     safety_score = steps_safe / max(1, steps_total)
 
-    score = 0.4 * pue_score + 0.4 * placement_rate + 0.2 * safety_score
+   raw_score = 0.4 * pue_score + 0.4 * placement_rate + 0.2 * safety_score
+   score = clamp_score(raw_score)
 
     return {
         "score": round(score, 4),
@@ -218,7 +221,8 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
     else:
         recovery_score = 1.0  # failure never happened (edge case)
 
-    score = 0.4 * survival_score + 0.4 * recovery_score + 0.2 * post_placement_rate
+    raw_score = 0.4 * survival_score + 0.4 * recovery_score + 0.2 * post_placement_rate
+    score = clamp_score(raw_score)
 
     return {
         "score": round(score, 4),
