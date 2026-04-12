@@ -1,3 +1,26 @@
+import os
+from openai import OpenAI
+
+# 1. Grab the environment variables injected by the validator
+# Do NOT hardcode your own key or URL here!
+api_base_url = os.environ.get("API_BASE_URL")
+api_key = os.environ.get("API_KEY")
+
+# 2. Initialize the client using these specific variables
+client = OpenAI(
+    base_url=api_base_url, 
+    api_key=api_key
+)
+
+# 3. When you make a call, use the MODEL_NAME from the environment too
+model_to_use = os.environ.get("MODEL_NAME", "gpt-4o") # Default to a standard name if empty
+
+def get_llm_response(prompt):
+    response = client.chat.completions.create(
+        model=model_to_use,
+        messages=[{"role": "user", "content": prompt}]
+    )
+    return response.choices[0].message.content
 from thermal_env import ThermalAction
 from graders import (
     grade_hotspot_prevention,
