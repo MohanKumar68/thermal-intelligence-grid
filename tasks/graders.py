@@ -1,8 +1,3 @@
-Task Graders for Thermal Intelligence Grid
-Each grader runs a full episode and returns a score in [0.0, 1.0].
-All graders are deterministic given the same seed.
-"""
-
 from typing import Dict, Any
 from env.thermal_env import (
     ThermalIntelligenceGrid,
@@ -35,22 +30,17 @@ def _pick_action(obs, fan_speed: float) -> ThermalAction:
         target_rack=target_rack,
         fan_speed=fan_speed
     )
+
+
+# ✅ Clamp score strictly between (0,1)
 def clamp_score(score: float) -> float:
     return min(0.9999, max(0.0001, score))
 
-# ─────────────────────────────────────────────────────────────
-# TASK 1 — Hotspot Prevention (Easy)
-# Objective: Keep ALL racks below WARNING_TEMP (75°C) for the
-#            entire 100-step episode.
-# Score:     Fraction of steps where max rack temp < WARNING_TEMP.
-#            Full 1.0 if never exceeded; 0.0 if exceeded every step.
-# ─────────────────────────────────────────────────────────────
 
+# ─────────────────────────────────────────────
+# TASK 1
+# ─────────────────────────────────────────────
 def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
-    """
-    agent_fn: callable(obs: ThermalObservation) -> ThermalAction
-    Returns: {"score": float, "details": dict}
-    """
     env = ThermalIntelligenceGrid(task="hotspot_prevention", seed=seed)
     obs = env.reset()
 
@@ -61,7 +51,6 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     while not done:
         action = agent_fn(obs)
-        # Clamp fan_speed to valid range defensively
         action = ThermalAction(
             workload_id=action.workload_id,
             target_rack=action.target_rack,
@@ -70,6 +59,7 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
         obs, reward, done, info = env.step(action)
         steps_total += 1
         max_temp_seen = max(max_temp_seen, info["max_temp"])
+
         if info["max_temp"] < WARNING_TEMP:
             steps_safe += 1
 
@@ -83,21 +73,14 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
             "steps_total": steps_total,
             "max_temp_seen": round(max_temp_seen, 2),
             "warning_threshold": WARNING_TEMP,
-            "passed": score >= 0.9,  # pass if safe 90%+ of steps
+            "passed": score >= 0.9,
         },
     }
 
 
-# ─────────────────────────────────────────────────────────────
-# TASK 2 — PUE Optimization (Medium)
-# Objective: Achieve average PUE ≤ 1.4 while keeping all racks
-#            below WARNING_TEMP AND placing ≥ 70% of workloads.
-# Score:     Weighted combination:
-#              40% PUE score (how close to 1.2 target)
-#              40% Placement rate (workloads placed / arrived)
-#              20% Safety (fraction of steps below WARNING_TEMP)
-# ─────────────────────────────────────────────────────────────
-
+# ─────────────────────────────────────────────
+# TASK 2
+# ─────────────────────────────────────────────
 def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
     env = ThermalIntelligenceGrid(task="pue_optimization", seed=seed)
     obs = env.reset()
@@ -117,7 +100,6 @@ def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
         obs, reward, done, info = env.step(action)
         steps_total += 1
 
-        # Recompute PUE from state for grading
         state = env.state()
         cooling_overhead = 0.2 + (obs.fan_speed * 0.4)
         it_power = max(0.01, sum(state["rack_power"]) / NUM_RACKS)
@@ -134,13 +116,11 @@ def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     avg_pue = sum(pue_values) / max(1, len(pue_values))
 
-    # PUE score: 1.0 at PUE=1.2, 0.0 at PUE=2.0
     pue_score = max(0.0, 1.0 - (avg_pue - 1.2) / 0.8)
-
     safety_score = steps_safe / max(1, steps_total)
 
-   raw_score = 0.4 * pue_score + 0.4 * placement_rate + 0.2 * safety_score
-   score = clamp_score(raw_score)
+    raw_score = 0.4 * pue_score + 0.4 * placement_rate + 0.2 * safety_score
+    score = clamp_score(raw_score)
 
     return {
         "score": round(score, 4),
@@ -156,16 +136,9 @@ def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
     }
 
 
-# ─────────────────────────────────────────────────────────────
-# TASK 3 — Cascade Recovery (Hard)
-# Objective: When cooling fails mid-episode (step 20–40), the
-#            agent must recover without any rack hitting CRITICAL_TEMP
-#            (85°C), AND must continue placing workloads.
-# Score:     40% Survival (no critical breach)
-#            40% Recovery speed (how fast max temp drops after failure)
-#            20% Throughput (placement rate after failure)
-# ─────────────────────────────────────────────────────────────
-
+# ─────────────────────────────────────────────
+# TASK 3
+# ─────────────────────────────────────────────
 def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
     env = ThermalIntelligenceGrid(task="cascade_recovery", seed=seed)
     obs = env.reset()
@@ -173,8 +146,6 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
     critical_breach = False
     failure_detected_step = None
     temps_after_failure = []
-    placements_after_failure = 0
-    arrivals_after_failure = 0
     pre_failure_arrivals = 0
     pre_failure_placed = 0
     steps_total = 0
@@ -191,11 +162,9 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
         steps_total += 1
         state = env.state()
 
-        # Detect failure event
         if obs.cooling_failed and failure_detected_step is None:
             failure_detected_step = steps_total
 
-        # Track metrics relative to failure
         if failure_detected_step is not None:
             temps_after_failure.append(info["max_temp"])
             if info["max_temp"] >= CRITICAL_TEMP:
@@ -206,20 +175,18 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     total_arrived = state["total_workloads_arrived"]
     total_placed = state["total_workloads_placed"]
+
     arrivals_after_failure = total_arrived - pre_failure_arrivals
     placements_after_failure = total_placed - pre_failure_placed
     post_placement_rate = placements_after_failure / max(1, arrivals_after_failure)
 
-    # Survival score: 1.0 if no critical breach, 0.0 if breached
     survival_score = 0.0 if critical_breach else 1.0
 
-    # Recovery score: how quickly max temp falls back below WARNING_TEMP after failure
-    # Measure fraction of post-failure steps where temp is under WARNING_TEMP
     if temps_after_failure:
         safe_after = sum(1 for t in temps_after_failure if t < WARNING_TEMP)
         recovery_score = safe_after / len(temps_after_failure)
     else:
-        recovery_score = 1.0  # failure never happened (edge case)
+        recovery_score = 1.0
 
     raw_score = 0.4 * survival_score + 0.4 * recovery_score + 0.2 * post_placement_rate
     score = clamp_score(raw_score)
