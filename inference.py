@@ -3,7 +3,7 @@ from typing import List, Optional
 from openai import OpenAI
 
 from env.thermal_env import ThermalAction
-from tasks.graders import (
+from graders import (
     grade_hotspot_prevention,
     grade_pue_optimization,
     grade_cascade_recovery,
