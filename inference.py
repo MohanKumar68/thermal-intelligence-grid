@@ -1,6 +1,3 @@
-import os
-from openai import OpenAI
-
 from thermal_env import ThermalAction
 from graders import (
     grade_hotspot_prevention,
@@ -8,26 +5,20 @@ from graders import (
     grade_cascade_recovery,
 )
 
-# ENV VARS
-API_BASE_URL = os.getenv("API_BASE_URL", "https://api.openai.com/v1")
-MODEL_NAME = os.getenv("MODEL_NAME", "gpt-4o-mini")
 
-client = OpenAI(
-    base_url=API_BASE_URL,
-    api_key=os.getenv("OPENAI_API_KEY")
-)
-
-
-# ✅ FIXED AGENT (returns ThermalAction)
+# ✅ SIMPLE RULE-BASED AGENT
 def agent_fn(obs):
-    if obs.pending_workloads:
+    # If workloads exist → assign to coolest rack
+    if hasattr(obs, "pending_workloads") and obs.pending_workloads:
         wl = obs.pending_workloads[0]
+
         return ThermalAction(
             workload_id=wl["id"],
             target_rack=obs.rack_temps.index(min(obs.rack_temps)),
             fan_speed=0.6,
         )
 
+    # Default fallback
     return ThermalAction(
         workload_id=None,
         target_rack=None,
@@ -35,22 +26,25 @@ def agent_fn(obs):
     )
 
 
+# ✅ RUN TASK
 def run_task(name, grader):
     print("[START]")
     print(f"task: {name}\n")
 
-    print("[STEP]")
-    print("action: rule-based policy")
-    print("reward: computed internally\n")
+    try:
+        result = grader(agent_fn, seed=42)
 
-    result = grader(agent_fn, seed=42)
+        print("[END]")
+        print(f"score: {result['score']}\n")
 
-    print("[END]")
-    print(f"score: {result['score']}\n")
+        return result["score"]
 
-    return result["score"]
+    except Exception as e:
+        print(f"[ERROR] {name} failed:", str(e))
+        return 0  # prevent crash
 
 
+# ✅ MAIN
 def main():
     scores = []
 
