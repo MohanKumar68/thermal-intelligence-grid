@@ -14,12 +14,14 @@ from env.thermal_env import (
 
 # ✅ STRICT SAFE RANGE FUNCTION
 def clamp_score(score: float) -> float:
-    # Never allow exact 0 or 1
-    if score <= 0:
-        return 0.0001
-    if score >= 1:
-        return 0.9999
-    return score
+    """Ensure score is strictly between 0 and 1 (exclusive)."""
+    return max(0.0001, min(0.9999, float(score)))
+
+
+def _round_score(score: float) -> float:
+    """Round but ensure we never hit exact 0.0 or 1.0."""
+    rounded = round(score, 4)
+    return clamp_score(rounded)
 
 
 def _pick_coolest_rack(obs) -> int:
@@ -64,7 +66,7 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
         action = ThermalAction(
             workload_id=action.workload_id,
             target_rack=action.target_rack,
-            fan_speed=max(0.1, min(0.99, action.fan_speed)),  # avoid edge
+            fan_speed=max(0.1, min(0.99, action.fan_speed)),
         )
 
         obs, reward, done, info = env.step(action)
@@ -75,11 +77,11 @@ def grade_hotspot_prevention(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     raw_score = steps_safe / max(1, steps_total)
 
-    # 🚨 FORCE SAFE RANGE
-    score = clamp_score(raw_score * 0.999 + 0.0005)
+    # Scale to (0.0001, 0.9999) — never touches 0 or 1
+    score = clamp_score(raw_score * 0.9998 + 0.0001)
 
     return {
-        "score": round(score, 4),
+        "score": _round_score(score),
         "details": {
             "steps_safe": steps_safe,
             "steps_total": steps_total,
@@ -137,11 +139,11 @@ def grade_pue_optimization(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     raw_score = (0.4 * pue_score) + (0.4 * placement_rate) + (0.2 * safety_score)
 
-    # 🚨 FORCE SAFE RANGE
-    score = clamp_score(raw_score * 0.999 + 0.0005)
+    # Scale to (0.0001, 0.9999) — never touches 0 or 1
+    score = clamp_score(raw_score * 0.9998 + 0.0001)
 
     return {
-        "score": round(score, 4),
+        "score": _round_score(score),
         "details": {
             "avg_pue": round(avg_pue, 3),
             "placement_rate": round(placement_rate, 4),
@@ -198,11 +200,14 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
 
     placement_rate = post_placed / max(1, post_arrived)
 
-    survival_score = 0.01 if critical_breach else 0.99
+    # Use soft values instead of hard 0.01/0.99 to avoid edge-case rounding to 0 or 1
+    survival_score = 0.05 if critical_breach else 0.95
 
     if temps_after_failure:
         safe_after = sum(1 for t in temps_after_failure if t < WARNING_TEMP)
         recovery_score = safe_after / len(temps_after_failure)
+        # Clamp recovery_score away from exact 0 or 1
+        recovery_score = clamp_score(recovery_score)
     else:
         recovery_score = 0.95
 
@@ -212,11 +217,11 @@ def grade_cascade_recovery(agent_fn, seed: int = 42) -> Dict[str, Any]:
         0.2 * placement_rate
     )
 
-    # 🚨 FORCE SAFE RANGE
-    score = clamp_score(raw_score * 0.999 + 0.0005)
+    # Scale to (0.0001, 0.9999) — never touches 0 or 1
+    score = clamp_score(raw_score * 0.9998 + 0.0001)
 
     return {
-        "score": round(score, 4),
+        "score": _round_score(score),
         "details": {
             "critical_breach": critical_breach,
             "passed": score > 0.49,
